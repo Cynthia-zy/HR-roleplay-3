@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HR组 roleplay 抽签</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.wrap{max-width:460px;width:100%;margin:0 auto;padding:2rem 1rem}
+.header{text-align:center;margin-bottom:2rem}
+.header .sub{font-size:13px;color:#6b7280;margin-top:6px}
+.prob-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.5rem}
+.prob-card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px;padding:10px 8px;text-align:center}
+.prob-card .pct{font-size:20px;font-weight:500;margin-bottom:3px}
+.prob-card .name{font-size:11px;color:#6b7280;line-height:1.4}
+.pct-late{color:#0C447C}
+.pct-early{color:#27500A}
+.pct-dual{color:#633806}
+.drum-wrap{background:#fff;border:0.5px solid rgba(0,0,0,0.18);border-radius:12px;padding:1.5rem;margin-bottom:1rem;text-align:center;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.drum-label{font-size:11px;color:#9ca3af;margin-bottom:10px;letter-spacing:.04em;text-transform:uppercase}
+.drum-value{font-size:22px;font-weight:500;color:#1a1a1a;line-height:1.3}
+.btn-draw{width:100%;padding:14px;font-size:16px;font-weight:500;cursor:pointer;border-radius:12px;background:#185FA5;color:#fff;border:none;transition:opacity .15s,transform .1s;margin-bottom:10px}
+.btn-draw:hover{opacity:.9}
+.btn-draw:active{transform:scale(.98)}
+.btn-draw:disabled{opacity:.4;cursor:not-allowed}
+.btn-reset{width:100%;padding:11px;font-size:14px;cursor:pointer;border-radius:8px;background:transparent;color:#6b7280;border:0.5px solid rgba(0,0,0,0.2);transition:background .15s}
+.btn-reset:hover{background:#f5f5f5}
+.result-box{border-radius:12px;padding:1.25rem 1.5rem;text-align:center;margin-bottom:1rem;border:1.5px solid transparent}
+.result-box .r-label{font-size:12px;margin-bottom:8px;font-weight:500;letter-spacing:.03em}
+.result-box .r-name{font-size:26px;font-weight:500;line-height:1.2;margin-bottom:6px}
+.result-box .r-prob{font-size:13px}
+.res-late{background:#E6F1FB;border-color:#85B7EB}
+.res-late .r-label{color:#378ADD}
+.res-late .r-name{color:#0C447C}
+.res-late .r-prob{color:#185FA5}
+.res-early{background:#EAF3DE;border-color:#C0DD97}
+.res-early .r-label{color:#639922}
+.res-early .r-name{color:#27500A}
+.res-early .r-prob{color:#3B6D11}
+.res-dual{background:#FAEEDA;border-color:#FAC775}
+.res-dual .r-label{color:#BA7517}
+.res-dual .r-name{color:#633806}
+.res-dual .r-prob{color:#854F0B}
+@keyframes spin{0%,100%{opacity:1}50%{opacity:.2}}
+.spinning .drum-value{animation:spin .1s linear infinite}
+@keyframes pop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.popped{animation:pop .4s ease}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:#E6F1FB;border-radius:50%;margin-bottom:12px">
+      <i class="ti ti-confetti" style="font-size:22px;color:#185FA5" aria-hidden="true"></i>
+    </div>
+    <h1 style="font-size:20px;font-weight:500;color:#1a1a1a">HR组 roleplay 抽签</h1>
+    <p class="sub">点击开始抽签，随机决定考题类型</p>
+  </div>
+
+  <div class="prob-row">
+    <div class="prob-card">
+      <div class="pct pct-late">40%</div>
+      <div class="name">艾瑞康晚期<br>一线 case</div>
+    </div>
+    <div class="prob-card">
+      <div class="pct pct-early">40%</div>
+      <div class="name">艾瑞康早期<br>case</div>
+    </div>
+    <div class="prob-card">
+      <div class="pct pct-dual">20%</div>
+      <div class="name">双艾<br>case</div>
+    </div>
+  </div>
+
+  <div id="result-box" class="result-box" style="display:none"></div>
+
+  <div class="drum-wrap" id="drum-wrap">
+    <div class="drum-label">考题</div>
+    <div class="drum-value" id="drum-val">— — —</div>
+  </div>
+
+  <button class="btn-draw" id="btn-draw" onclick="startDraw()">
+    <i class="ti ti-player-play" aria-hidden="true"></i> 开始抽签
+  </button>
+  <button class="btn-reset" id="btn-reset" style="display:none" onclick="reset()">
+    <i class="ti ti-refresh" aria-hidden="true"></i> 重新抽签
+  </button>
+</div>
+
+<script>
+const opts = [
+  {label:'艾瑞康晚期一线case', prob:'40%', cls:'res-late', upper:0.40},
+  {label:'艾瑞康早期case',     prob:'40%', cls:'res-early', upper:0.80},
+  {label:'双艾case',           prob:'20%', cls:'res-dual',  upper:1.00},
+];
+
+function pick(){
+  const r = Math.random();
+  return opts.find(o => r < o.upper);
+}
+
+let iv, to;
+
+function startDraw(){
+  document.getElementById('btn-draw').disabled = true;
+  document.getElementById('btn-reset').style.display = 'none';
+  document.getElementById('result-box').style.display = 'none';
+  const dw = document.getElementById('drum-wrap');
+  const dv = document.getElementById('drum-val');
+  dw.classList.add('spinning');
+  const labels = opts.map(o => o.label);
+  let i = 0;
+  iv = setInterval(() => { dv.textContent = labels[i++ % labels.length]; }, 100);
+  const result = pick();
+  to = setTimeout(() => {
+    clearInterval(iv);
+    dw.classList.remove('spinning');
+    dv.textContent = result.label;
+    const box = document.getElementById('result-box');
+    box.className = 'result-box popped ' + result.cls;
+    box.style.display = 'block';
+    box.innerHTML = '<div class="r-label">🎯 抽签结果</div><div class="r-name">' + result.label + '</div><div class="r-prob">中签概率 ' + result.prob + '</div>';
+    setTimeout(() => box.classList.remove('popped'), 400);
+    document.getElementById('btn-reset').style.display = 'block';
+    document.getElementById('btn-draw').disabled = false;
+  }, 2800);
+}
+
+function reset(){
+  clearInterval(iv); clearTimeout(to);
+  document.getElementById('drum-val').textContent = '— — —';
+  document.getElementById('result-box').style.display = 'none';
+  document.getElementById('btn-reset').style.display = 'none';
+  document.getElementById('btn-draw').disabled = false;
+}
+</script>
+</body>
+</html>
